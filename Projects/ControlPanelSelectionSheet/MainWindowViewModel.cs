@@ -86,6 +86,8 @@ public class MainWindowViewModel : INotifyPropertyChanged
         private set => SetField(ref _sheetDate, value);
     }
 
+    public bool CanExport => HasAnyInput || HasSheetValues;
+
     public event PropertyChangedEventHandler? PropertyChanged;
 
     private void WriteToSheet()
@@ -95,7 +97,7 @@ public class MainWindowViewModel : INotifyPropertyChanged
         SheetModel = Normalize(InputModel);
         SheetPreparedBy = Normalize(InputPreparedBy);
         SheetDate = Normalize(InputDate);
-        UpdateCommandStates();
+        UpdateUiState();
     }
 
     private void ClearAll()
@@ -111,7 +113,19 @@ public class MainWindowViewModel : INotifyPropertyChanged
         SheetModel = string.Empty;
         SheetPreparedBy = string.Empty;
         SheetDate = string.Empty;
-        UpdateCommandStates();
+        UpdateUiState();
+    }
+
+    public SelectionSheetModel BuildSelectionSheetModel()
+    {
+        return new SelectionSheetModel
+        {
+            Customer = Normalize(PreferSheetValue(SheetCustomer, InputCustomer)),
+            SalesOrder = Normalize(PreferSheetValue(SheetSalesOrder, InputSalesOrder)),
+            Model = Normalize(PreferSheetValue(SheetModel, InputModel)),
+            PreparedBy = Normalize(PreferSheetValue(SheetPreparedBy, InputPreparedBy)),
+            Date = Normalize(PreferSheetValue(SheetDate, InputDate))
+        };
     }
 
     private bool HasAnyInput =>
@@ -128,7 +142,7 @@ public class MainWindowViewModel : INotifyPropertyChanged
           string.IsNullOrWhiteSpace(SheetPreparedBy) &&
           string.IsNullOrWhiteSpace(SheetDate));
 
-    private void SetField<T>(ref T field, T value, bool triggerCommandUpdate = false, [CallerMemberName] string? propertyName = null)
+    private void SetField<T>(ref T field, T value, bool triggerStateUpdate = false, [CallerMemberName] string? propertyName = null)
     {
         if (Equals(field, value))
         {
@@ -138,19 +152,23 @@ public class MainWindowViewModel : INotifyPropertyChanged
         field = value;
         OnPropertyChanged(propertyName);
 
-        if (triggerCommandUpdate)
+        if (triggerStateUpdate)
         {
-            UpdateCommandStates();
+            UpdateUiState();
         }
     }
 
-    private void UpdateCommandStates()
+    private void UpdateUiState()
     {
         WriteToSheetCommand.NotifyCanExecuteChanged();
         ClearCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(CanExport));
     }
 
     private static string Normalize(string value) => value?.Trim() ?? string.Empty;
+
+    private static string PreferSheetValue(string sheetValue, string inputValue) =>
+        string.IsNullOrWhiteSpace(sheetValue) ? inputValue : sheetValue;
 
     private void OnPropertyChanged(string? propertyName) =>
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));

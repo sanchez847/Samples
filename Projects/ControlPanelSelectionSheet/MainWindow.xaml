@@ -58,6 +58,11 @@
                   Margin="8 0 0 0"
                   Command="{Binding WriteToSheetCommand}"
                   Style="{StaticResource MaterialDesignContainedButton}" />
+          <Button Content="Export PDF"
+                  Margin="8 0 0 0"
+                  Click="ExportPdfClick"
+                  IsEnabled="{Binding CanExport}"
+                  Style="{StaticResource MaterialDesignOutlinedButton}" />
         </StackPanel>
       </StackPanel>
     </materialDesign:Card>
